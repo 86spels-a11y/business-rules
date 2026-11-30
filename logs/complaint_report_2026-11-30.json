@@ -1,0 +1,23 @@
+{
+  "metric": "complaints_resolved_within_1h",
+  "rule": "#119",
+  "total": 1,
+  "resolved_within_1h": 1,
+  "percent": 100.0,
+  "criteria_success (>=70%)": true,
+  "columns_used": [
+    "id",
+    "kind",
+    "ts",
+    "payload"
+  ],
+  "details": [
+    {
+      "id": 61,
+      "ts": "2026-11-30T14:50:00",
+      "source": "payload.resolved_at",
+      "within_1h": true
+    }
+  ],
+  "generated_at": "2026-11-30T11:47:10"
+}
