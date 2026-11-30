@@ -4,7 +4,8 @@ import sqlite3, json, sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-DB_PATH = Path.home() / "study_lab" / "memory.db"
+import os
+DB_PATH = Path(os.environ.get("STO_DB", str(Path.home() / "business-rules" / "db" / "sto.db")))
 
 def parse_ts(s):
     if not s:
