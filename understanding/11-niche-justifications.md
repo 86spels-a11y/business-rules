@@ -32,3 +32,8 @@
 Замер #119 запущен 2026-11-30: scripts/complaint_report.py, метрика complaints_resolved_within_1h, критерий >=70%. Первая запись (id=61) — тестовая, не учитывать в статистике. Схема events: дедлайн хранится в payload.resolved_at (context_json в схеме нет). Реальные жалобы фиксируем с kind='complaint' + resolved_at в payload.
 Замер #116 (доля повторных визитов) отложен 2026-11-30: в memory.db нет событий kind='visit' — база учебная (task_started, analysis, review_ok, code_written и т.д.). Запрос готов и адаптирован (client_id берётся из payload через json_extract). Нужны данные: либо реальные визиты СТО в отдельной базе, либо накопление в events. Причина_id (cause_id) пригодится для связки жалоб (#119) с визитами-причинами.
 Разделение доменов (2026-11-30): бизнес-данные СТО — db/sto.db (схема: agent_id, kind, payload, cause_id, ts). Лаборатория — ~/study_lab/memory.db, только для отладки скриптов, метрики бизнеса там не считаются. Скрипты берут путь к БД из STO_DB, по умолчанию sto.db. Запись визита: kind='visit', payload={"client_id","car_model","service_type","post_id"}. Жалоба: kind='complaint', payload={"reason","resolved_at"}, cause_id = id визита.
+
+# Интеграция внешних каналов
+- VK-сообщество club238193701 — основной канал привлечения лидов.
+- Все заявки из ВК фиксируются в sto.db (events.kind='lead', payload.source='vk_club').
+- Метрика: количество лидов из ВК в день (будет добавлена в отчёт по источникам).
