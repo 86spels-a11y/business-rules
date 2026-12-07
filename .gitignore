@@ -1,0 +1,5 @@
+.svn
+.svn/
+.svnignore
+__pycache__/
+cache.db
