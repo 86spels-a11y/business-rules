@@ -12,6 +12,11 @@ from axes import get_weights
 def score_rule(rule_axes: dict, query_weights: dict) -> float:
     return sum(query_weights.get(a, 0) * w for a, w in rule_axes.items())
 
+HYPOTHESIS_PENALTY = 0.8
+
+def _is_hypothesis(text: str) -> bool:
+    return bool(text) and "[hypothesis]" in text
+
 def feedback_map(conn) -> dict:
     bonus = {}
     try:
@@ -295,15 +300,18 @@ def pipeline(query):
             pass
 
     # страховка по осям: топ по score_rule добавляем всегда — модель в model_pick отсеет нерелевантное
-    pool = conn.execute("SELECT id, title, axes FROM rules WHERE axes IS NOT NULL AND axes NOT IN ('', '{}')").fetchall()
+    pool = conn.execute("SELECT id, title, axes, text FROM rules WHERE axes IS NOT NULL AND axes NOT IN ('', '{}')").fetchall()
     ranked_pool = []
-    for rid, title, ax in pool:
+    for rid, title, ax, txt in pool:
         try:
             ax_obj = json.loads(ax)
         except ValueError:
             ax_obj = {}
         dom = max(ax_obj.items(), key=lambda kv: kv[1])[0] if ax_obj else "?"
-        ranked_pool.append((score_rule(ax_obj, weights), rid, title, dom))
+        s = score_rule(ax_obj, weights)
+        if _is_hypothesis(txt):
+            s *= HYPOTHESIS_PENALTY
+        ranked_pool.append((s, rid, title, dom))
     ranked_pool.sort(key=lambda x: (-x[0], x[1]))
     extra, axis_quota = [], {}
     for s, rid, title, dom in ranked_pool:
@@ -320,6 +328,8 @@ def pipeline(query):
     qm = ",".join("?" * len(ids))
     axes_map = {rid: ax for rid, ax in conn.execute(
         f"SELECT id, axes FROM rules WHERE id IN ({qm})", ids)} if ids else {}
+    text_map = {rid: (txt or "") for rid, txt in conn.execute(
+        f"SELECT id, text FROM rules WHERE id IN ({qm})", ids)} if ids else {}
 
     scored = []
     for score, rid, title, hits in rough:
@@ -328,6 +338,8 @@ def pipeline(query):
         except ValueError:
             ra = {}
         axis_s = score_rule(ra, weights)
+        if _is_hypothesis(text_map.get(rid, "")):
+            axis_s *= HYPOTHESIS_PENALTY
         # ось главнее слов: семантика × 100, история фидбека — очки, ключевые слова — тайбрейк
         final = round(axis_s * 100 + bonus.get(rid, 0) + score, 2)
         scored.append((final, rid, title, hits, round(axis_s, 3)))

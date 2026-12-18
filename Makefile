@@ -8,3 +8,7 @@ test-golden:
 
 run-ask:
 	./run.sh ask "стоит ли нанимать второго механика, если загрузка цеха 70 процентов"
+
+audit:
+	python3 audit_rules.py
+	python3 -m pytest tests/ -q
