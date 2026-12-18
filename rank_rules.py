@@ -1,3 +1,4 @@
+import sys
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """rank_rules.py — рейтинг полезности 501 правила по 8 осям + весам."""
@@ -115,7 +116,14 @@ def main():
         ranked.append((score, r["id"], r["title"] or "", r["category"] or "", axes, share))
 
     ranked.sort(key=lambda x: (-x[0], x[1]))
-    print(f"Всего правил: {len(ranked)}\n")
+    min_score = 0.0
+    if "--min-score" in sys.argv:
+        i = sys.argv.index("--min-score")
+        if i + 1 < len(sys.argv):
+            min_score = float(sys.argv[i+1])
+    if min_score > 0:
+        ranked = [x for x in ranked if x[0] >= min_score]
+    print(f"Всего правил: {len(ranked)}" + (f" (min-score={min_score})" if min_score else "") + "\n")
     print("ТОП-20 по полезности:\n")
     for i, (score, rid, title, cat, axes, share) in enumerate(ranked[:20], 1):
         top_share = sorted(share.items(), key=lambda kv: -kv[1])[:4]
